@@ -183,13 +183,13 @@ route). Without a matching tag there is simply no flight – the widget just app
 heroes with the same tag on one route, the push throws "multiple heroes that share the same tag".
 `AnimatedList` needs to be **told about every change at the same index** as the data: change `_items` and then call
 `insertItem` / `removeItem` with that index through the `GlobalKey`. If I change the list without telling it, it keeps
-its own count: it shows the wrong item, misses one, or throws a RangeError in `itemBuilder`; if I call
-`removeItem` without a builder for the removed item, it has nothing to show while it animates out.
+its own count: it shows the wrong item, misses one, or throws a RangeError in `itemBuilder`. And for a removal I must build the removed item myself in
+`removeItem`, because it is not in the data anymore but still has to be on screen while it animates out.
 
 **5. dispose() and vsync.**
 A controller owns a `Ticker`, and the ticker is registered with the scheduler. If I don't dispose it, the ticker keeps
 being called after the screen is gone: in debug it throws "was disposed with an active Ticker", in release it leaks
-memory and CPU (and calls `setState` on a dead State). `vsync` is required because the controller must get its frames
+memory and CPU, and listeners that call `setState` would run on a State that is already gone. `vsync` is required because the controller must get its frames
 from somewhere: the `TickerProvider` creates a ticker that is tied to the widget, so it is **muted when the widget is not
 visible** (`TickerMode` – e.g. a route under another route, or a tab that is not shown). Without it a hidden animation
 would still run 60 times a second and drain the battery, and tests could not control the time.
