@@ -196,4 +196,10 @@ would still run 60 times a second and drain the battery, and tests could not con
 
 ## Part 6 (Firebase)
 
-Individual work – it is done by each of us in our own repository with our own Google account, not in this repo.
+My own Firebase project is **Motionlab** (`motion-c3f56`), connected to my copy of Motion Lab.
+
+- `flutterfire configure --project=motion-c3f56 --platforms=web` registered the web app `motion_lab (web)` and generated `lib/firebase_options.dart` (and `firebase.json`). The file is generated, not typed – rerun the command after adding a platform.
+- `main()` calls `WidgetsFlutterBinding.ensureInitialized()` and then `await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)` before `runApp`. The binding has to exist first because `initializeApp` talks to the platform side.
+- The home header shows "Firebase connected · motion-c3f56" once the default app exists. The console only logs `Initializing Firebase firebase_core`, no errors.
+
+Screenshots: [console, Project settings → Your apps](screenshots/p6_firebase_console.jpg) and [app running](screenshots/p6_app_running.jpg).

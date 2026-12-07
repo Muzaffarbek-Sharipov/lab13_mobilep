@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 
@@ -298,6 +299,19 @@ class _Header extends StatelessWidget {
                 ),
             ],
           ),
+          if (Firebase.apps.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.cloud_done_outlined, color: Colors.white70, size: 16),
+                const SizedBox(width: 6),
+                Text(
+                  'Firebase connected · ${Firebase.app().options.projectId}',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

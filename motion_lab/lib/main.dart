@@ -1,11 +1,15 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 
+import 'firebase_options.dart';
 import 'home_screen.dart';
 import 'theme.dart';
 import 'widgets/phone_frame.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   timeDilation = 1.0;
   runApp(const MotionLabApp());
 }
