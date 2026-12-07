@@ -56,7 +56,7 @@ class _StaggeredDemoState extends State<StaggeredDemo> with SingleTickerProvider
           ),
           _Timeline(controller: _controller),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 88, 24),
             child: Wrap(
               spacing: 8,
               children: [

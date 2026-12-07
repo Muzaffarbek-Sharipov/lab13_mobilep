@@ -41,12 +41,16 @@ class HeroDemo extends StatelessWidget {
                       tag: 'title-$i',
                       child: Material(
                         color: Colors.transparent,
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -86,13 +90,20 @@ class HeroDetail extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Hero(
-            tag: 'title-$index',
-            child: Material(
-              color: Colors.transparent,
-              child: Text(
-                name,
-                style: TextStyle(color: color, fontSize: 40, fontWeight: FontWeight.w800),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Hero(
+              tag: 'title-$index',
+              child: Material(
+                color: Colors.transparent,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    name,
+                    style: TextStyle(color: color, fontSize: 40, fontWeight: FontWeight.w800),
+                  ),
+                ),
               ),
             ),
           ),

@@ -40,6 +40,23 @@ class _ImplicitChainDemoState extends State<ImplicitChainDemo> {
       appBar: AppBar(title: const Text('Staggered, implicit only')),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final (i, name) in _names.indexed)
+                  ChoiceChip(
+                    label: Text(name),
+                    selected: i == _step,
+                    showCheckmark: false,
+                    onSelected: (_) {},
+                  ),
+              ],
+            ),
+          ),
           Expanded(
             child: Center(
               child: AnimatedOpacity(
@@ -59,21 +76,6 @@ class _ImplicitChainDemoState extends State<ImplicitChainDemo> {
                   ),
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 32),
-            child: Wrap(
-              spacing: 6,
-              children: [
-                for (final (i, name) in _names.indexed)
-                  ChoiceChip(
-                    label: Text(name),
-                    selected: i == _step,
-                    showCheckmark: false,
-                    onSelected: null,
-                  ),
-              ],
             ),
           ),
         ],

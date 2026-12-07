@@ -151,7 +151,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 slow: timeDilation > 1,
                 dark: Theme.of(context).brightness == Brightness.dark,
                 onSlowMotion: _toggleSlowMotion,
-                onThemeDown: (position) => _revealFrom = position,
+                onThemeDown: (position) => _revealFrom =
+                    (this.context.findRenderObject() as RenderBox).globalToLocal(position),
                 onTheme: _toggleTheme,
               ),
             ),

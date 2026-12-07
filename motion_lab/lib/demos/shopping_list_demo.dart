@@ -71,6 +71,7 @@ class _ShoppingListDemoState extends State<ShoppingListDemo> {
   Widget _buildItem(Entry entry, Animation<double> animation, {bool removing = false}) {
     final tile = _ItemTile(
       entry: entry,
+      compact: _grid,
       removing: removing,
       onRemove: () => _remove(entry),
     );
@@ -176,9 +177,15 @@ class _ShoppingListDemoState extends State<ShoppingListDemo> {
 }
 
 class _ItemTile extends StatelessWidget {
-  const _ItemTile({required this.entry, required this.removing, required this.onRemove});
+  const _ItemTile({
+    required this.entry,
+    required this.removing,
+    required this.onRemove,
+    this.compact = false,
+  });
 
   final Entry entry;
+  final bool compact;
   final bool removing;
   final VoidCallback onRemove;
 
@@ -190,9 +197,20 @@ class _ItemTile extends StatelessWidget {
       color: removing ? scheme.surfaceContainerLowest : scheme.surfaceContainerLow,
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: ListTile(
-        leading: Icon(Icons.circle_outlined, color: scheme.outline),
-        title: Text(entry.name, style: TextStyle(fontWeight: FontWeight.w600, color: faded)),
-        subtitle: Text(removing ? 'removing…' : entry.note, style: TextStyle(color: faded)),
+        contentPadding: compact ? const EdgeInsets.only(left: 14, right: 2) : null,
+        leading: compact ? null : Icon(Icons.circle_outlined, color: scheme.outline),
+        title: Text(
+          entry.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontWeight: FontWeight.w600, color: faded),
+        ),
+        subtitle: Text(
+          removing ? 'removing…' : entry.note,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: faded),
+        ),
         trailing: removing
             ? null
             : IconButton(

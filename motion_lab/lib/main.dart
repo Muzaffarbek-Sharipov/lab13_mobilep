@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart' show timeDilation;
 
 import 'home_screen.dart';
 import 'theme.dart';
+import 'widgets/phone_frame.dart';
 
 void main() {
   timeDilation = 1.0;
@@ -23,6 +24,7 @@ class MotionLabApp extends StatelessWidget {
         darkTheme: buildTheme(Brightness.dark),
         themeMode: mode,
         themeAnimationDuration: Duration.zero,
+        builder: (context, child) => PhoneFrame(child: child!),
         home: const HomeScreen(),
       ),
     );
