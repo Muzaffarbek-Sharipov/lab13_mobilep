@@ -11,6 +11,8 @@ import 'demos/physics_demo.dart';
 import 'demos/precanned_demo.dart';
 import 'demos/staggered_demo.dart';
 import 'demos/tween_demo.dart';
+import 'theme.dart';
+import 'widgets/circle_reveal_clipper.dart';
 import 'widgets/wave_painter.dart';
 
 enum Family {
@@ -69,11 +71,36 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   )..forward();
   late final AnimationController _wave =
       AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
+  late final AnimationController _reveal =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 750));
+
+  final _scroll = ScrollController();
+  ScrollController? _revealScroll;
+  Offset _revealFrom = Offset.zero;
+  Brightness? _next;
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal.addStatusListener((status) {
+      if (status != AnimationStatus.completed) return;
+      themeMode.value = _next == Brightness.dark ? ThemeMode.dark : ThemeMode.light;
+      final old = _revealScroll;
+      setState(() {
+        _next = null;
+        _revealScroll = null;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+    });
+  }
 
   @override
   void dispose() {
     _entrance.dispose();
     _wave.dispose();
+    _reveal.dispose();
+    _scroll.dispose();
+    _revealScroll?.dispose();
     super.dispose();
   }
 
@@ -81,17 +108,52 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     setState(() => timeDilation = timeDilation == 1.0 ? 5.0 : 1.0);
   }
 
+  void _toggleTheme() {
+    if (_next != null) return;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    setState(() {
+      _next = dark ? Brightness.light : Brightness.dark;
+      _revealScroll = ScrollController(
+        initialScrollOffset: _scroll.hasClients ? _scroll.offset : 0,
+      );
+    });
+    _reveal.forward(from: 0);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final next = _next;
+    return IgnorePointer(
+      ignoring: next != null,
+      child: Stack(
+        children: [
+          _page(_scroll),
+          if (next != null)
+            ClipPath(
+              clipper: CircleRevealClipper(_revealFrom, _reveal),
+              child: Theme(data: buildTheme(next), child: _page(_revealScroll!)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _page(ScrollController scroll) {
     final demos = HomeScreen.demos;
     return Scaffold(
       body: CustomScrollView(
+        controller: scroll,
         slivers: [
           SliverToBoxAdapter(
-            child: _Header(
-              wave: _wave,
-              slow: timeDilation > 1,
-              onSlowMotion: _toggleSlowMotion,
+            child: Builder(
+              builder: (context) => _Header(
+                wave: _wave,
+                slow: timeDilation > 1,
+                dark: Theme.of(context).brightness == Brightness.dark,
+                onSlowMotion: _toggleSlowMotion,
+                onThemeDown: (position) => _revealFrom = position,
+                onTheme: _toggleTheme,
+              ),
             ),
           ),
           SliverPadding(
@@ -122,15 +184,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.wave, required this.slow, required this.onSlowMotion});
+  const _Header({
+    required this.wave,
+    required this.slow,
+    required this.dark,
+    required this.onSlowMotion,
+    required this.onThemeDown,
+    required this.onTheme,
+  });
 
   final Animation<double> wave;
   final bool slow;
+  final bool dark;
   final VoidCallback onSlowMotion;
+  final ValueChanged<Offset> onThemeDown;
+  final VoidCallback onTheme;
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
       child: Stack(
@@ -191,6 +262,12 @@ class _Header extends StatelessWidget {
                 label: slow ? '5×' : '1×',
                 onTap: onSlowMotion,
               ),
+              const SizedBox(width: 8),
+              _Pill(
+                icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                onTapDown: (details) => onThemeDown(details.globalPosition),
+                onTap: onTheme,
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -227,28 +304,34 @@ class _Header extends StatelessWidget {
 }
 
 class _Pill extends StatelessWidget {
-  const _Pill({required this.icon, required this.label, required this.onTap});
+  const _Pill({required this.icon, required this.onTap, this.label, this.onTapDown});
 
   final IconData icon;
-  final String label;
+  final String? label;
   final VoidCallback onTap;
+  final GestureTapDownCallback? onTapDown;
 
   @override
   Widget build(BuildContext context) {
+    final label = this.label;
     return Material(
       color: Colors.white.withValues(alpha: 0.16),
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
+        onTapDown: onTapDown,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: EdgeInsets.symmetric(horizontal: label == null ? 9 : 12, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, color: Colors.white, size: 18),
-              const SizedBox(width: 6),
-              Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              if (label != null) ...[
+                const SizedBox(width: 6),
+                Text(label,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              ],
             ],
           ),
         ),

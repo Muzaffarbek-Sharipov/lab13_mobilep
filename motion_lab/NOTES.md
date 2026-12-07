@@ -115,8 +115,8 @@ ticking but nobody tells the painter. `shouldRepaint` returning `true` does not 
 `CustomPaint` widget is *rebuilt* with a new painter object, and nothing rebuilds the widget while the animation runs
 (that is the whole point of `repaint:`, it skips the rebuild and only repaints).
 
-**fr / ip / op of my Lottie:** `"fr":30, "ip":0, "op":61` → (61 − 0) / 30 = 2.033 s. `composition.duration` printed
-`0:00:02.033000`: the package computes it the same way, `(endFrame - startFrame) / frameRate`.
+**fr / ip / op of my Lottie:** `"fr":30, "ip":0, "op":61` → (61 − 0) / 30 = 2.033 s. `composition.duration` is the same
+2.033 s (2033 ms): the lottie package computes it as `(endFrame - startFrame) / frameRate`, so the two match.
 
 **Rive state machine vs Lottie:** a Rive file has inputs (bool, number, trigger) and listeners, so the *file itself*
 decides how to react – e.g. the truck goes from idle to the bump animation when I fire `bump`, and returns to idle by
@@ -126,3 +126,74 @@ itself. A Lottie is only a timeline: I can play, reverse or seek it, but it can 
 value and uses the colours of the current theme (it works in dark mode without a second file), and it is a few lines of
 Dart instead of a JSON file of several KB. It also can be tested (`shouldRepaint` test). Lottie when a designer made a
 complex illustration that would take hours to draw by hand.
+
+## Stretch goals
+
+1. **Fling to dismiss** (physics demo): in `onPanEnd`, if the release speed is over 1500 px/s the card is thrown in that
+   direction with a `FrictionSimulation(0.2, 0, speed)` on the same unbounded controller. When it is off the screen
+   (|alignment| > 2.2) it is put above the screen and a spring brings it back to the centre. A slow release still
+   springs back as before. Tested in `a fast fling throws the card away and it comes back`.
+2. **Circular theme reveal** (home screen, moon/sun button): the home page is drawn twice in a `Stack` – the current
+   theme below, the new theme on top inside a `ClipPath` with `CircleRevealClipper`, whose radius comes from an explicit
+   controller (`super(reclip: progress)`, so only the clip is recomputed every frame). The circle grows from the point
+   where I tapped up to the farthest corner, then `themeMode` is switched and the top copy is removed. The copy gets a
+   `ScrollController` with the same offset so the list does not jump. `themeAnimationDuration` is zero, otherwise
+   MaterialApp would fade the colours a second time after the circle.
+3. **Implicit only** (Staggered → "Implicit only"): one `AnimatedOpacity` and one `AnimatedContainer`, a `_step`
+   counter from 0 to 4, and every `onEnd` moves to the next step (or the previous one when going back).
+   Comparing: the `Interval` version is much easier to change. All timings are in one place as fractions of one
+   controller, parts can overlap, and reverse is just `reverse()`. In the chain, the order is hidden in `onEnd`
+   callbacks, nothing can overlap (a step only starts when the previous ends), reverse needs its own direction flag,
+   and to change one duration I had to think about the whole chain. It is fine for 2 steps, not for 4.
+4. **Frame budget** – not done, I did not record it in DevTools.
+
+## Checkpoint questions
+
+**1. One frame of the explicit demo.**
+The screen sends a vsync → `SchedulerBinding` calls every active `Ticker`. The ticker belongs to `_ExplicitDemoState`
+(created by `SingleTickerProviderStateMixin` when the controller is made with `vsync: this`, in
+`lib/demos/explicit_demo.dart`). The ticker calls the `AnimationController` (`_controller`, same file) with the elapsed
+time; the controller computes `value = elapsed / 2 s` (linear) and notifies its listeners. `_turns` is a
+`CurvedAnimation` (same file) – it has no value of its own, it reads `_controller.value` and passes it through
+`Curves.easeInOut`. The `RotationTransition` (created in `build` of `explicit_demo.dart`, class from
+`flutter/widgets/transitions.dart`) listens to `_turns`, so it is marked dirty and rebuilds only itself: it makes a
+`Transform` with a rotation of `_turns.value * 2π`. That `Transform` updates its `RenderTransform` render object
+(`flutter/rendering/proxy_box.dart`), which marks itself for paint, and in the paint phase the logo is drawn with the
+new matrix and sent to the engine to rasterize. The `AnimatedBuilder` for the "% text" and the slider does the same in
+parallel from the same controller.
+
+**2. Implicit or explicit.**
+Implicit: *4 · Implicit* (`AnimatedContainer`) – the box only has to follow a state (big / small), I don't care about
+time, it just has to animate to the new value, and if I tap again it turns around by itself. Explicit:
+*5 · Explicit* – I need to start, stop, reverse, repeat and scrub with a slider, so I must own the controller. Also
+*9 · Staggered* (one timeline for four properties) and *6 · Custom* (repeats forever). I switch from implicit to explicit
+when the animation must repeat, must be controlled (pause, seek, reverse on a button), several animations must be
+synced on one timeline, or I need to react to its status (completed → do the next thing).
+
+**3. Tween and Curve.**
+The tween decides *which values* – the range (begin → end) and the type (double, Color, Offset, BorderRadius…). The curve
+decides *how fast* we move through that range over time; it maps time 0..1 to progress 0..1. For
+`Tween<double>(begin: 100, end: 200)` at half the duration: with `Curves.linear` the value is **150**. With
+`Curves.easeIn` it is **smaller**: easeIn(0.5) ≈ 0.315, so the value is about 131.5 – easeIn starts slowly, so at half
+time it has done less than half of the way.
+
+**4. What Hero and AnimatedList need.**
+A Hero needs a partner with the **same tag** on the route it navigates to (and the tag must be unique inside each
+route). Without a matching tag there is simply no flight – the widget just appears with the page transition; with two
+heroes with the same tag on one route, the push throws "multiple heroes that share the same tag".
+`AnimatedList` needs to be **told about every change at the same index** as the data: change `_items` and then call
+`insertItem` / `removeItem` with that index through the `GlobalKey`. If I change the list without telling it, it keeps
+its own count: it shows the wrong item, misses one, or throws a RangeError in `itemBuilder`; if I call
+`removeItem` without a builder for the removed item, it has nothing to show while it animates out.
+
+**5. dispose() and vsync.**
+A controller owns a `Ticker`, and the ticker is registered with the scheduler. If I don't dispose it, the ticker keeps
+being called after the screen is gone: in debug it throws "was disposed with an active Ticker", in release it leaks
+memory and CPU (and calls `setState` on a dead State). `vsync` is required because the controller must get its frames
+from somewhere: the `TickerProvider` creates a ticker that is tied to the widget, so it is **muted when the widget is not
+visible** (`TickerMode` – e.g. a route under another route, or a tab that is not shown). Without it a hidden animation
+would still run 60 times a second and drain the battery, and tests could not control the time.
+
+## Part 6 (Firebase)
+
+Individual work – it is done by each of us in our own repository with our own Google account, not in this repo.

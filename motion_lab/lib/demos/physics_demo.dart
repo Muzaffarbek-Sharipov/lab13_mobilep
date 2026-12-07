@@ -15,11 +15,26 @@ class _PhysicsDemoState extends State<PhysicsDemo> with TickerProviderStateMixin
   Alignment _dragAlignment = Alignment.center;
   Animation<Alignment> _animation = const AlwaysStoppedAnimation(Alignment.center);
   bool _bounced = true;
+  bool _flung = false;
+  Size _area = Size.zero;
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(() => setState(() => _dragAlignment = _animation.value));
+    _controller.addListener(() {
+      setState(() => _dragAlignment = _animation.value);
+      if (_flung && (_dragAlignment.x.abs() > 2.2 || _dragAlignment.y.abs() > 2.2)) {
+        _flung = false;
+        _controller.stop();
+        Future.microtask(_comeBack);
+      }
+    });
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed && _flung) {
+        _flung = false;
+        _runSpring(Offset.zero, _area);
+      }
+    });
     _drop.addStatusListener((status) {
       if (status == AnimationStatus.completed && !_bounced) {
         _bounced = true;
@@ -44,6 +59,29 @@ class _PhysicsDemoState extends State<PhysicsDemo> with TickerProviderStateMixin
     _controller.animateWith(SpringSimulation(spring, 0, 1, -velocity));
   }
 
+  void _release(Offset pixelsPerSecond, Size size) {
+    if (pixelsPerSecond.distance < 1500) {
+      _runSpring(pixelsPerSecond, size);
+      return;
+    }
+    final v = Offset(pixelsPerSecond.dx / (size.width / 2), pixelsPerSecond.dy / (size.height / 2));
+    final speed = v.distance;
+    final direction = Alignment(v.dx / speed, v.dy / speed);
+    _animation = _controller.drive(
+      AlignmentTween(begin: _dragAlignment, end: _dragAlignment + direction),
+    );
+    _flung = true;
+    _controller.animateWith(
+      FrictionSimulation(0.2, 0, speed, tolerance: const Tolerance(velocity: 0.5)),
+    );
+  }
+
+  void _comeBack() {
+    if (!mounted) return;
+    setState(() => _dragAlignment = const Alignment(0, -2.2));
+    _runSpring(Offset.zero, _area);
+  }
+
   void _dropBall() {
     _bounced = false;
     _drop.animateWith(GravitySimulation(2.0, 0, 1, 0));
@@ -59,18 +97,22 @@ class _PhysicsDemoState extends State<PhysicsDemo> with TickerProviderStateMixin
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) {
-                final size = box.biggest;
+                final size = _area = box.biggest;
                 return GestureDetector(
-                  onPanDown: (_) => _controller.stop(),
+                  onPanDown: (_) {
+                    _flung = false;
+                    _controller.stop();
+                  },
                   onPanUpdate: (details) => setState(() {
                     _dragAlignment += Alignment(
                       details.delta.dx / (size.width / 2),
                       details.delta.dy / (size.height / 2),
                     );
                   }),
-                  onPanEnd: (details) => _runSpring(details.velocity.pixelsPerSecond, size),
+                  onPanEnd: (details) => _release(details.velocity.pixelsPerSecond, size),
                   child: Container(
-                    color: Colors.transparent,
+                    clipBehavior: Clip.hardEdge,
+                    decoration: const BoxDecoration(color: Colors.transparent),
                     child: Stack(
                       children: [
                         Center(
@@ -89,7 +131,7 @@ class _PhysicsDemoState extends State<PhysicsDemo> with TickerProviderStateMixin
                         Positioned(
                           left: 16,
                           top: 12,
-                          child: Text('drag the card and let go',
+                          child: Text('drag and let go, or flick it away',
                               style: TextStyle(color: scheme.onSurfaceVariant)),
                         ),
                       ],

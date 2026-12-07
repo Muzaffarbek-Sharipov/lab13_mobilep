@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'implicit_chain_demo.dart';
+
 class StaggeredDemo extends StatefulWidget {
   const StaggeredDemo({super.key});
 
@@ -63,6 +65,12 @@ class _StaggeredDemoState extends State<StaggeredDemo> with SingleTickerProvider
                       .push(MaterialPageRoute(builder: (_) => const StaggeredListDemo())),
                   icon: const Icon(Icons.view_list),
                   label: const Text('List entrance'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const ImplicitChainDemo())),
+                  icon: const Icon(Icons.link),
+                  label: const Text('Implicit only'),
                 ),
               ],
             ),

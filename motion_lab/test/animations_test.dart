@@ -9,7 +9,9 @@ import 'package:motion_lab/demos/physics_demo.dart';
 import 'package:motion_lab/demos/shopping_list_demo.dart';
 import 'package:motion_lab/demos/staggered_demo.dart';
 import 'package:motion_lab/demos/tween_demo.dart';
+import 'package:motion_lab/demos/implicit_chain_demo.dart';
 import 'package:motion_lab/main.dart';
+import 'package:motion_lab/theme.dart';
 import 'package:motion_lab/widgets/ring_painter.dart';
 import 'package:motion_lab/widgets/wave_painter.dart';
 
@@ -181,6 +183,51 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 2));
       expect(find.text('100%'), findsOneWidget);
+    });
+  });
+
+  group('stretch', () {
+    testWidgets('theme switches with a circle that grows from the tap', (tester) async {
+      addTearDown(() => themeMode.value = ThemeMode.light);
+      await tester.pumpWidget(const MotionLabApp());
+      await tester.pump(const Duration(seconds: 2));
+
+      await tester.tap(find.byIcon(Icons.dark_mode_outlined));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(ClipPath), findsOneWidget);
+      expect(themeMode.value, ThemeMode.light);
+
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      expect(find.byType(ClipPath), findsNothing);
+      expect(themeMode.value, ThemeMode.dark);
+      expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+    });
+
+    testWidgets('implicit only chain reaches the same end state', (tester) async {
+      await tester.pumpWidget(app(const ImplicitChainDemo()));
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('chain-box'))).width, 200);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('chain-box'))).width, 50);
+    });
+
+    testWidgets('a fast fling throws the card away and it comes back', (tester) async {
+      await tester.pumpWidget(app(const PhysicsDemo()));
+      final card = find.byType(Card);
+      final home = tester.getCenter(card);
+
+      await tester.fling(card, const Offset(300, 0), 3000);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getCenter(card).dx, greaterThan(home.dx + 150));
+
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(card).dx, closeTo(home.dx, 1));
+      expect(tester.getCenter(card).dy, closeTo(home.dy, 1));
     });
   });
 }
