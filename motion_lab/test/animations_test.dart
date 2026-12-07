@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:motion_lab/demos/explicit_demo.dart';
 import 'package:motion_lab/demos/implicit_demo.dart';
+import 'package:motion_lab/demos/physics_demo.dart';
+import 'package:motion_lab/demos/staggered_demo.dart';
 import 'package:motion_lab/demos/tween_demo.dart';
 import 'package:motion_lab/main.dart';
 
@@ -67,6 +70,37 @@ void main() {
       final logo = tester.getCenter(find.byType(FlutterLogo));
       final stage = tester.getCenter(find.byType(Container).first);
       expect(logo.dx - stage.dx, closeTo(80, 1));
+    });
+  });
+
+  group('explicit', () {
+    testWidgets('forward is at 50 % after one of two seconds', (tester) async {
+      await tester.pumpWidget(app(const ExplicitDemo()));
+      await tester.tap(find.text('Forward'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('50 %'), findsOneWidget);
+      expect(find.text('status: forward'), findsOneWidget);
+    });
+
+    testWidgets('staggered box ends 200 wide', (tester) async {
+      await tester.pumpWidget(app(const StaggeredDemo()));
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const Key('stagger-box'))).width, 200);
+    });
+
+    testWidgets('dropped ball reaches the floor and settles there', (tester) async {
+      await tester.pumpWidget(app(const PhysicsDemo()));
+      final ball = find.byKey(const Key('ball'));
+      final start = tester.getTopLeft(ball).dy;
+      await tester.tap(find.text('Drop'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.getTopLeft(ball).dy, greaterThan(start));
+      await tester.pumpAndSettle();
+      final floor = tester.getTopLeft(ball).dy;
+      expect(floor - start, greaterThan(100));
     });
   });
 }
