@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:motion_lab/demos/animated_list_demo.dart';
 import 'package:motion_lab/demos/explicit_demo.dart';
+import 'package:motion_lab/demos/hero_demo.dart';
 import 'package:motion_lab/demos/implicit_demo.dart';
 import 'package:motion_lab/demos/physics_demo.dart';
+import 'package:motion_lab/demos/shopping_list_demo.dart';
 import 'package:motion_lab/demos/staggered_demo.dart';
 import 'package:motion_lab/demos/tween_demo.dart';
 import 'package:motion_lab/main.dart';
@@ -101,6 +104,53 @@ void main() {
       await tester.pumpAndSettle();
       final floor = tester.getTopLeft(ball).dy;
       expect(floor - start, greaterThan(100));
+    });
+  });
+
+  group('hero and lists', () {
+    testWidgets('new item slides in and can be deleted', (tester) async {
+      await tester.pumpWidget(app(const AnimatedListDemo()));
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Item 4'), findsOneWidget);
+
+      await tester.pumpAndSettle();
+      final tile = find.ancestor(of: find.text('Item 4'), matching: find.byType(ListTile));
+      await tester.tap(find.descendant(of: tile, matching: find.byIcon(Icons.delete)));
+      await tester.pumpAndSettle();
+      expect(find.text('Item 4'), findsNothing);
+    });
+
+    testWidgets('first box flies to its detail page', (tester) async {
+      await tester.pumpWidget(app(const HeroDemo()));
+      await tester.tap(find.byType(Hero).first);
+      await tester.pumpAndSettle();
+      expect(find.text('box-0'), findsOneWidget);
+      expect(find.text('Coral'), findsOneWidget);
+    });
+
+    testWidgets('shopping list adds, counts and clears one by one', (tester) async {
+      await tester.pumpWidget(app(const ShoppingListDemo()));
+      expect(find.text('4 items'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Coffee');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Coffee'), findsOneWidget);
+      expect(find.text('5 items'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove Milk'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('removing…'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Milk'), findsNothing);
+
+      await tester.tap(find.text('Clear all'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('removing…'), findsWidgets);
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing to buy. Add something above.'), findsOneWidget);
     });
   });
 }

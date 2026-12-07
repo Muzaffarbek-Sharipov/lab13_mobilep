@@ -14,6 +14,7 @@ class _ImplicitDemoState extends State<ImplicitDemo> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme.bodyLarge!;
     return Scaffold(
       appBar: AppBar(title: const Text('Implicit animations')),
       body: Center(
@@ -50,8 +51,8 @@ class _ImplicitDemoState extends State<ImplicitDemo> {
               child: AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 400),
                 style: _big
-                    ? TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: scheme.primary)
-                    : TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: scheme.onSurface),
+                    ? text.copyWith(fontSize: 26, fontWeight: FontWeight.w800, color: scheme.primary)
+                    : text.copyWith(fontSize: 16, fontWeight: FontWeight.w400, color: scheme.onSurface),
                 child: const Text('Hello, motion!'),
               ),
             ),

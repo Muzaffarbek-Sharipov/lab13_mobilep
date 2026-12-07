@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 
+import 'demos/animated_list_demo.dart';
 import 'demos/explicit_demo.dart';
+import 'demos/hero_demo.dart';
 import 'demos/implicit_demo.dart';
 import 'demos/physics_demo.dart';
+import 'demos/precanned_demo.dart';
 import 'demos/staggered_demo.dart';
 import 'demos/tween_demo.dart';
 
@@ -35,7 +38,7 @@ class HomeScreen extends StatefulWidget {
     Demo('2 · Physics', 'SpringSimulation', Icons.sports_baseball_outlined, Family.controller,
         (_) => const PhysicsDemo()),
     Demo('3 · Pre-canned', 'OpenContainer, FadeThrough', Icons.auto_awesome_motion_outlined,
-        Family.controller, (_) => const Placeholder()),
+        Family.controller, (_) => const PrecannedDemo()),
     Demo('4 · Implicit', 'AnimatedContainer, AnimatedOpacity', Icons.crop_square_rounded,
         Family.implicit, (_) => const ImplicitDemo()),
     Demo('5 · Explicit', 'AnimationController', Icons.rotate_right, Family.controller,
@@ -45,11 +48,11 @@ class HomeScreen extends StatefulWidget {
     Demo('7 · Lottie / Rive', 'Lottie.asset, RiveAnimation', Icons.favorite_border,
         Family.designer, (_) => const Placeholder()),
     Demo('8 · Shared element', 'Hero', Icons.flight_takeoff, Family.controller,
-        (_) => const Placeholder()),
+        (_) => const HeroDemo()),
     Demo('9 · Staggered', 'Interval', Icons.stacked_bar_chart, Family.controller,
         (_) => const StaggeredDemo()),
     Demo('10 · Animated list', 'AnimatedList, AnimatedGrid', Icons.playlist_add, Family.controller,
-        (_) => const Placeholder()),
+        (_) => const AnimatedListDemo()),
   ];
 
   @override
@@ -148,7 +151,7 @@ class _Header extends StatelessWidget {
               ),
               _Pill(
                 icon: slow ? Icons.slow_motion_video : Icons.speed,
-                label: slow ? '5Ã—' : '1Ã—',
+                label: slow ? '5×' : '1×',
                 onTap: onSlowMotion,
               ),
             ],
@@ -163,13 +166,20 @@ class _Header extends StatelessWidget {
             spacing: 8,
             children: [
               for (final f in Family.values)
-                Chip(
-                  avatar: CircleAvatar(backgroundColor: f.color, radius: 5),
-                  label: Text(f.label),
-                  visualDensity: VisualDensity.compact,
-                  side: BorderSide.none,
-                  backgroundColor: Colors.white.withValues(alpha: 0.14),
-                  labelStyle: const TextStyle(color: Colors.white, fontSize: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(backgroundColor: f.color, radius: 4),
+                      const SizedBox(width: 6),
+                      Text(f.label, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    ],
+                  ),
                 ),
             ],
           ),

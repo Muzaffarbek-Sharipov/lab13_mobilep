@@ -63,3 +63,30 @@ fine there because the whole body depends on `_dragAlignment` anyway.
 `SpringSimulation(spring, 1, 1, -4)` on the same controller: it starts at the floor with an upward velocity, and because
 the controller is clamped to 1 the spring can never go "below the floor", so it looks like a ball bouncing and settling.
 A `_bounced` flag stops the second `completed` from starting another bounce forever.
+
+## Part 4
+
+**Two Heroes with the same tag on one screen:** nothing happens while the screen is just shown. The error comes the moment
+I navigate (push or pop), when the HeroController collects the heroes of the route:
+`There are multiple heroes that share the same tag within a subtree.` ... `each Hero must have a unique non-null tag.
+In this case, multiple heroes had the following tag: box-0`. So the tag must be unique per route, not per app.
+
+**Why `removeItem` needs a builder:** the item is already removed from `_items`, so the list can not call `itemBuilder`
+for that index anymore (it would build the *next* item, or throw a range error for the last one). But the row still has
+to stay on the screen for 300 ms while it fades and shrinks. So I give it the widget myself – in the shopping list it is
+built from the removed `Entry`, so it still shows its own name with "removing…".
+
+**FadeThrough or SharedAxis:** `SharedAxisTransition` tells the user that the two screens are next to each other in space
+(it slides along an axis, and back goes the other way). `FadeThroughTransition` says "these two are not related", it just
+fades out and in. In my app: FadeThrough between the Inbox / Starred / Tour tabs of the bottom navigation, SharedAxis
+(horizontal) for the three onboarding steps with Back and Next, because step 2 is "to the right" of step 1.
+
+**T14.5 – AnimatedGrid:** I added a list/grid toggle in the app bar instead of a second screen. What changed:
+the key becomes `GlobalKey<AnimatedGridState>`, `AnimatedGrid` needs a `gridDelegate`
+(`SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2)`) and a `childAspectRatio` so the tiles are not square.
+`insertItem` / `removeItem` have exactly the same signature, so add / remove / clear only needed an `if (_grid)` to pick
+the right key. The remove animation looks different: in a grid the cell has a fixed size, so `SizeTransition` only shrinks
+the card inside the cell, and the other cards jump to their new place at the end instead of sliding up.
+
+**Clear all:** removes the first item, waits 80 ms, removes the next one, so the rows leave one after another. The button
+is disabled while it runs so it can not start twice.

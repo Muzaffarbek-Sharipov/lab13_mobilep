@@ -83,11 +83,10 @@ class _ExplicitDemoState extends State<ExplicitDemo> with SingleTickerProviderSt
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: OverflowBar(
-            alignment: MainAxisAlignment.center,
+          child: Wrap(
+            alignment: WrapAlignment.center,
             spacing: 8,
-            overflowSpacing: 8,
-            overflowAlignment: OverflowBarAlignment.center,
+            runSpacing: 8,
             children: [
               FilledButton(onPressed: () => _controller.forward(), child: const Text('Forward')),
               FilledButton(onPressed: () => _controller.reverse(), child: const Text('Reverse')),
