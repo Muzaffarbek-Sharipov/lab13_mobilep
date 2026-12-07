@@ -90,3 +90,39 @@ the card inside the cell, and the other cards jump to their new place at the end
 
 **Clear all:** removes the first item, waits 80 ms, removes the next one, so the rows leave one after another. The button
 is disabled while it runs so it can not start twice.
+
+## Part 5
+
+### Asset sources and licences
+
+| File | Source | Author | Licence |
+|---|---|---|---|
+| `assets/lottie/heart.json` | LottieFiles, "Heart" – https://lottiefiles.com/free-animation/heart-BQWbmaMLBM (downloaded as `.lottie`, the JSON taken from `animations/` inside it) | Nik Reyb | Lottie Simple License (free for personal and commercial use, no attribution required) – https://lottiefiles.com/page/license |
+| `assets/rive/vehicles.riv` | Rive example file "vehicles" (the same one the lab sample loads from `cdn.rive.app/animations/vehicles.riv`), copied from the example assets of the `rive` 0.13.20 package – https://github.com/rive-app/rive-flutter | Rive | MIT (rive-flutter repository licence) |
+
+The Rive file has a state machine called `bumpy` with one **trigger** input `bump`. In `onInit` I create
+`StateMachineController.fromArtboard(artboard, 'bumpy')`, add it to the artboard and keep
+`findInput<bool>('bump') as SMITrigger`. The "Bump the truck" button (or a tap on the truck) calls `fire()`.
+The controller is disposed in `dispose()` together with the Lottie controller.
+
+The Lottie is a like button: first tap `forward()`, second tap `reverse()`, the duration is set in `onLoaded` from
+`composition.duration`.
+
+### Questions
+
+**Removing `super(repaint: progress)`:** the wave freezes in the position of the first frame. The controller keeps
+ticking but nobody tells the painter. `shouldRepaint` returning `true` does not help, because it is only asked when the
+`CustomPaint` widget is *rebuilt* with a new painter object, and nothing rebuilds the widget while the animation runs
+(that is the whole point of `repaint:`, it skips the rebuild and only repaints).
+
+**fr / ip / op of my Lottie:** `"fr":30, "ip":0, "op":61` → (61 − 0) / 30 = 2.033 s. `composition.duration` printed
+`0:00:02.033000`: the package computes it the same way, `(endFrame - startFrame) / frameRate`.
+
+**Rive state machine vs Lottie:** a Rive file has inputs (bool, number, trigger) and listeners, so the *file itself*
+decides how to react – e.g. the truck goes from idle to the bump animation when I fire `bump`, and returns to idle by
+itself. A Lottie is only a timeline: I can play, reverse or seek it, but it can not have states or react to input.
+
+**CustomPainter or Lottie:** CustomPainter when the drawing depends on data or on the theme – the progress ring shows any
+value and uses the colours of the current theme (it works in dark mode without a second file), and it is a few lines of
+Dart instead of a JSON file of several KB. It also can be tested (`shouldRepaint` test). Lottie when a designer made a
+complex illustration that would take hours to draw by hand.

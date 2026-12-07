@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motion_lab/demos/animated_list_demo.dart';
+import 'package:motion_lab/demos/custom_demo.dart';
 import 'package:motion_lab/demos/explicit_demo.dart';
 import 'package:motion_lab/demos/hero_demo.dart';
 import 'package:motion_lab/demos/implicit_demo.dart';
@@ -9,6 +10,8 @@ import 'package:motion_lab/demos/shopping_list_demo.dart';
 import 'package:motion_lab/demos/staggered_demo.dart';
 import 'package:motion_lab/demos/tween_demo.dart';
 import 'package:motion_lab/main.dart';
+import 'package:motion_lab/widgets/ring_painter.dart';
+import 'package:motion_lab/widgets/wave_painter.dart';
 
 Widget app(Widget home) => MaterialApp(home: home);
 
@@ -151,6 +154,33 @@ void main() {
       expect(find.text('removing…'), findsWidgets);
       await tester.pumpAndSettle();
       expect(find.text('Nothing to buy. Add something above.'), findsOneWidget);
+    });
+  });
+
+  group('custom', () {
+    test('ring repaints only when the sweep changes', () {
+      expect(RingPainter(0.5).shouldRepaint(RingPainter(0.5)), isFalse);
+      expect(RingPainter(0.5).shouldRepaint(RingPainter(0.75)), isTrue);
+    });
+
+    testWidgets('custom demo paints a wave for a second without errors', (tester) async {
+      await tester.pumpWidget(app(const CustomDemo()));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WavePainter),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('ring animates up to 75 %', (tester) async {
+      await tester.pumpWidget(app(const CustomDemo()));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('75%'), findsOneWidget);
+      await tester.tap(find.text('100'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('100%'), findsOneWidget);
     });
   });
 }

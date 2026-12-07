@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 
 import 'demos/animated_list_demo.dart';
+import 'demos/custom_demo.dart';
+import 'demos/designer_demo.dart';
 import 'demos/explicit_demo.dart';
 import 'demos/hero_demo.dart';
 import 'demos/implicit_demo.dart';
@@ -9,6 +11,7 @@ import 'demos/physics_demo.dart';
 import 'demos/precanned_demo.dart';
 import 'demos/staggered_demo.dart';
 import 'demos/tween_demo.dart';
+import 'widgets/wave_painter.dart';
 
 enum Family {
   implicit('implicit', Color(0xFF14B8A6)),
@@ -44,9 +47,9 @@ class HomeScreen extends StatefulWidget {
     Demo('5 · Explicit', 'AnimationController', Icons.rotate_right, Family.controller,
         (_) => const ExplicitDemo()),
     Demo('6 · Custom', 'CustomPainter', Icons.waves, Family.controller,
-        (_) => const Placeholder()),
+        (_) => const CustomDemo()),
     Demo('7 · Lottie / Rive', 'Lottie.asset, RiveAnimation', Icons.favorite_border,
-        Family.designer, (_) => const Placeholder()),
+        Family.designer, (_) => const DesignerDemo()),
     Demo('8 · Shared element', 'Hero', Icons.flight_takeoff, Family.controller,
         (_) => const HeroDemo()),
     Demo('9 · Staggered', 'Interval', Icons.stacked_bar_chart, Family.controller,
@@ -64,10 +67,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 1100),
   )..forward();
+  late final AnimationController _wave =
+      AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat();
 
   @override
   void dispose() {
     _entrance.dispose();
+    _wave.dispose();
     super.dispose();
   }
 
@@ -83,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         slivers: [
           SliverToBoxAdapter(
             child: _Header(
+              wave: _wave,
               slow: timeDilation > 1,
               onSlowMotion: _toggleSlowMotion,
             ),
@@ -115,24 +122,54 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.slow, required this.onSlowMotion});
+  const _Header({required this.wave, required this.slow, required this.onSlowMotion});
 
+  final Animation<double> wave;
   final bool slow;
   final VoidCallback onSlowMotion;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [scheme.primary, Color.lerp(scheme.primary, const Color(0xFF1E1B4B), 0.6)!],
-        ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dark
+                      ? const [Color(0xFF134E4A), Color(0xFF111827)]
+                      : const [Color(0xFF0F766E), Color(0xFF1E1B4B)],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 44,
+            child: CustomPaint(
+              painter: WavePainter(wave, Colors.white.withValues(alpha: 0.07),
+                  amplitude: 8, phase: 0.35),
+              child: CustomPaint(
+                painter: WavePainter(wave, Colors.white.withValues(alpha: 0.1), amplitude: 6),
+              ),
+            ),
+          ),
+          _content(context),
+        ],
       ),
-      padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 20, 16, 28),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 20, 16, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
