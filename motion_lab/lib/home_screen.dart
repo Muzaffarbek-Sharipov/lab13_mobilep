@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 
+import 'demos/implicit_demo.dart';
+import 'demos/tween_demo.dart';
+
 enum Family {
   implicit('implicit', Color(0xFF14B8A6)),
   controller('controller', Color(0xFFF59E0B)),
@@ -25,13 +28,13 @@ class HomeScreen extends StatefulWidget {
 
   static final demos = <Demo>[
     Demo('1 · Tween', 'Tween<double>, ColorTween', Icons.linear_scale, Family.implicit,
-        (_) => const Placeholder()),
+        (_) => const TweenDemo()),
     Demo('2 · Physics', 'SpringSimulation', Icons.sports_baseball_outlined, Family.controller,
         (_) => const Placeholder()),
     Demo('3 · Pre-canned', 'OpenContainer, FadeThrough', Icons.auto_awesome_motion_outlined,
         Family.controller, (_) => const Placeholder()),
     Demo('4 · Implicit', 'AnimatedContainer, AnimatedOpacity', Icons.crop_square_rounded,
-        Family.implicit, (_) => const Placeholder()),
+        Family.implicit, (_) => const ImplicitDemo()),
     Demo('5 · Explicit', 'AnimationController', Icons.rotate_right, Family.controller,
         (_) => const Placeholder()),
     Demo('6 · Custom', 'CustomPainter', Icons.waves, Family.controller,
@@ -142,7 +145,7 @@ class _Header extends StatelessWidget {
               ),
               _Pill(
                 icon: slow ? Icons.slow_motion_video : Icons.speed,
-                label: slow ? '5×' : '1×',
+                label: slow ? '5Ã—' : '1Ã—',
                 onTap: onSlowMotion,
               ),
             ],
